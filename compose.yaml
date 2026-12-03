@@ -1,0 +1,87 @@
+name: p36-runtime-risk-monitor
+services:
+  db:
+    image: p36-runtime-risk-monitor-db:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_DB: p36
+      POSTGRES_USER: p36
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p36 -d p36"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:8236:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p36:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p36
+      AUTH_KEYS: '{"${P36_API_KEY:?Set P36_API_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"local-engineer","role":"operator"},"${P36_VIEWER_KEY:?Set P36_VIEWER_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"support-viewer","role":"viewer"},"${P36_PARTNER_KEY:?Set P36_PARTNER_KEY in .env}":{"tenant_id":"partner-tenant","caller_id":"partner-agent","role":"viewer"}}'
+      RISK_REVIEW_THRESHOLD: "40"
+      RISK_HALT_THRESHOLD: "70"
+      EVALUATION_DEADLINE_MS: "250"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tracing:4318
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  ui:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5236:8080"
+    environment:
+      BACKEND_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  tracing:
+    image: jaegertracing/all-in-one:1.64.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16736:16686"
+    restart: unless-stopped
+  backend-tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://p36:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@test-db:5432/p36_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+  frontend-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: [test]
+  test-db:
+    image: postgres:16-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_DB: p36_test
+      POSTGRES_USER: p36
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p36 -d p36_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:
