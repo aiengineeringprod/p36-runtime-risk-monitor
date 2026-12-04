@@ -4,12 +4,14 @@ import { Activity, BookOpen, Bell, Braces, CircleHelp, Code2, Info, Layers, LogO
 import type { LucideIcon } from "lucide-react";
 import Knowledge from "./Knowledge";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
+import { QrCode } from "lucide-react";
 import { AlertsPage, MonitorPage } from "./Monitor";
 import type {
   ApiOperation, AlertView, DetectorInfo, FixtureInfo, IngestResult, PolicySummary, RunView, Session, StoredEvent, TaxonomyEntry,
 } from "./types";
 
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const POLL_MS = 2000;
 
 export default function App() {
@@ -185,7 +187,7 @@ export default function App() {
           {nav("Run Monitor", Activity)}
           {nav("Alerts", Bell)}
           <span className="nav-label knowledge-label"><BookOpen size={13} /> KNOWLEDGE BASE</span>
-          {knowledgePages.map((label, index) => nav(label, [Info, Code2, Layers, BookOpen, Braces][index], true))}
+          {knowledgePages.map((label, index) => nav(label, [Info, QrCode, Code2, Layers, BookOpen, Braces][index], true))}
         </nav>
         <div className="sidebar-bottom">
           {nav("Check My Understanding", CircleHelp)}
@@ -213,8 +215,9 @@ export default function App() {
           />
         )}
         {session && page === "Alerts" && <AlertsPage alerts={allAlerts} canOperate={canOperate} onAcknowledge={acknowledge} />}
-        {knowledgePages.filter((label) => label !== "API Explorer").includes(page) &&
+        {knowledgePages.filter((label) => label !== "API Explorer" && label !== "From the Book").includes(page) &&
           <Knowledge page={page} module={module} setModule={setModule} source={source} />}
+        {page === "From the Book" && <BookLink />}
         {page === "Check My Understanding" && <Quiz />}
         {page === "API Explorer" && (
           <section className="fade-in">
