@@ -23,13 +23,14 @@ curl -fsS http://127.0.0.1:8236/health/ready   # {"status":"ready"}
 Connect the console with `P36_API_KEY` from `.env` (operator), or `P36_VIEWER_KEY` (viewer).
 Click a scenario under **Scenarios** to replay a labelled agent run through the live ingest path.
 
-> **Status of this build:** Docker Compose was **not run** in the environment that produced this
-> project, because the Docker engine did not respond (`docker info` timed out). The stack was
-> verified natively instead: the API on port 8236 against PostgreSQL 18 on port 55460, and the built
-> console on port 5236. The Compose file has been written, but `docker compose config` and
-> `docker compose up` have not been executed here. See [docs/verification.md](docs/verification.md).
+> The original build was verified natively while Docker was unavailable. Newer
+> isolated fixture Compose evidence is recorded separately in [the verification report](docs/verification.md).
 
 ## Screenshots
+
+Current fixture Compose browser capture: [halting risk-monitor scenario](docs/screenshots/container-risk-halt.png).
+Browser tests require `P36_API_KEY` in the process environment; they never read `.env`.
+Portable CI supplies its temporary operator key automatically.
 
 Captured from the running console with Playwright (`frontend/scripts/screenshots.mjs`).
 
@@ -142,7 +143,7 @@ Counts and results are in [docs/verification.md](docs/verification.md).
 
 ## Known limitations and deferred controls
 
-- **Not verified in this build:** Docker Compose (the engine did not respond), Azure deployment and live Azure OpenAI.
+- **Deferred:** live Azure deployment/model checks and independent acceptance. The original native build did not run Compose; see the current verification report for fixture container evidence.
   No model is called by this slice, so Azure OpenAI is not needed.
 - **Load and latency.** The PRD asks for p50/p95/p99 under a declared workload. No benchmark was run;
   evaluation time is recorded in the `p36_evaluation_seconds` histogram for later measurement.
@@ -176,12 +177,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p36
+python3 .github/scripts/compose_ci.py --project-id p36 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or

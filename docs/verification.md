@@ -1,5 +1,38 @@
 # Verification
 
+## Current fixture Compose/browser release
+
+Run date: 2026-12-05. Namespace: `ci-p36-e34055c3bbf4`.
+Source SHA-256: `c33e58ed58962d728dca558c7477c1add1b5caa0444c379ded5378d9afb3362d`.
+The fingerprint matched before/after verification.
+
+| Check | Result |
+|---|---|
+| Compose configuration, image builds and readiness | passed |
+| Backend tests | **113 passed, zero skipped** |
+| Frontend tests/build/type check | **22 passed, zero skipped** |
+| Chromium browser scenarios | **4 passed, zero skipped** |
+| Public readiness, OpenAPI and Swagger | passed; **17 paths** |
+| Owned stack and temporary-volume cleanup | passed |
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p36 --browser
+```
+
+The browser suite uses the CI-generated process credential, never the local `.env`.
+It verifies real operator replay of a halting run (risk 94.7 and detector evidence),
+alerts navigation, all seven quiz answers followed by grading, and the live API
+Explorer. The [working container screenshot](screenshots/container-risk-halt.png)
+and [JSON/log evidence](../../../quality/ci-checks/p36-browser-release/results.json)
+are retained. Earlier screenshots below remain historical native captures.
+
+This was a fixture working-tree run, not a clean checkout or hosted Actions.
+Existing databases/volumes were not changed. Live Azure, collector trace queries,
+load thresholds, multi-replica behavior and independent acceptance remain unverified.
+The monitor makes no model/embedding calls.
+
+## Historical native evidence
+
 Status date: 2026-12-03. Environment: macOS (Darwin 27.2), Python 3.14 venv, Node 26, PostgreSQL 18 (Homebrew)
 on TCP 127.0.0.1:55460. The Docker engine did not respond to `docker info`, so Compose was not run.
 
@@ -63,7 +96,7 @@ folder. The production build and the type check ran in the project folder and pa
 | 7. Health, readiness and metrics | `/health/live`, `/health/ready`, `/metrics` |
 | 8. Deterministic fixtures and replayable scenarios | `fixtures/`, `POST /api/v1/fixtures/{name}/replay`, `test_scenarios_produce_their_expected_action_and_detectors` |
 
-## Not verified
+## Not verified during the historical native run
 
 - **Docker Compose:** `docker compose config` and `docker compose up --build -d` were not run (Docker did not respond).
   The `/health/ready` check through Compose was therefore not performed.
